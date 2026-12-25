@@ -1,0 +1,33 @@
+{
+  "name": "oyt",
+  "version": "0.1.0",
+  "description": "An animated pixel team for Claude Code with Yok and Christmas themes, an agent panel and task statistics.",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Panel language",
+      "description": "Choose Thai, English, Russian or Hebrew. Auto follows Claude Code and then the system locale. Boss dialogue stays in Thai.",
+      "default": "auto",
+      "options": [
+        "auto",
+        "th",
+        "en",
+        "ru",
+        "he"
+      ]
+    },
+    "autoOpen": {
+      "type": "boolean",
+      "title": "Open the Yok panel automatically",
+      "description": "Show the panel when an agent starts or the main session reports a plan.",
+      "default": true
+    }
+  },
+  "author": {
+    "name": "OYT contributors"
+  },
+  "icon": "./.claude-plugin/icon.png",
+  "repository": "https://github.com/pybc/oyt-mod"
+}

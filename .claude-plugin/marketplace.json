@@ -1,0 +1,16 @@
+{
+  "name": "oyt-mods",
+  "owner": {
+    "name": "OYT contributors"
+  },
+  "plugins": [
+    {
+      "name": "oyt",
+      "source": "./plugins/oyt",
+      "description": "An animated pixel team for Claude Code with Yok and Christmas themes, an agent panel and task statistics."
+    }
+  ],
+  "metadata": {
+    "description": "OYT for Claude Code. Follow Yok and nine dogs at the office or in the Christmas village."
+  }
+}

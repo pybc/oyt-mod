@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.claude/
+.idea/
+.vscode/
+node_modules/
+coverage/
+*.log
+*.zip
+*.tsbuildinfo
