@@ -19,6 +19,9 @@ export type Fighter = {
 // Keep feet on the ground and leave the HUD and Thai dialogue at native size.
 export const GROUND = 62
 const ACTOR_SCALE = 0.5
+// Scale the team about their feet without moving the ground, monsters or camera scale.
+const LEAD_SCALE = 1.06
+const DOG_SCALE = 1.2
 
 const office = `<pattern id="office" width="180" height="110" patternUnits="userSpaceOnUse" y="-48">
 <path fill="#753f58" d="M6 0h5v108H6zM96 0h5v106h-5z"/>
@@ -88,8 +91,9 @@ const flash =
 function projectile(key: string, from: number, target: number) {
   const isLeader = key === 'yok',
     power = skill(key)
-  const start = from + (isLeader ? 19 : 17),
-    y = isLeader ? 36 : 43
+  const scale = isLeader ? LEAD_SCALE : DOG_SCALE
+  const start = from + Math.round((isLeader ? 21 : 17) * scale)
+  const y = GROUND - Math.round((isLeader ? 28 : 19) * scale)
   const impact = place(
     target,
     45,
@@ -146,7 +150,7 @@ export function renderField({
   const count = fighters.length - 1
   const worldWidth = width / ACTOR_SCALE
   const gap = Math.min(148, Math.max(48, Math.round(worldWidth * 0.21)))
-  const spacing = Math.max(29, Math.min(44, Math.floor((worldWidth - gap - 102) / Math.max(1, count))))
+  const spacing = Math.max(29, Math.min(52, Math.floor((worldWidth - gap - 102) / Math.max(1, count))))
   const leaderX = 28 + count * spacing,
     target = leaderX + gap,
     span = (target + 68) * ACTOR_SCALE
@@ -185,7 +189,7 @@ export function renderField({
     const motion = active ? (arena && leader ? 'yok-guard' : 'yok-jump') : 'yok-still'
     const wrap = f.left !== undefined ? 'leave' : (f.joined ?? 999) < 600 ? 'join' : 'yok-present'
     const figureArt = `<g class="${motion}">${act}${leader ? place(-12, -17, think) : think}</g>`
-    const figure = place(x, y, footShadow + place(0, 0, figureArt, leader ? 0.92 : 1))
+    const figure = place(x, y, footShadow + place(0, 0, figureArt, leader ? LEAD_SCALE : DOG_SCALE))
     const body =
       closing && leader
         ? `<g class="finishLead" style="transform-origin:${x}px ${GROUND}px">${figure}</g>`
@@ -229,9 +233,9 @@ export function renderField({
     bubble = place(
       bubbleX,
       dialogueRow + 1,
-      `<rect width="${bubbleWidth}" height="18" rx="6" fill="#fffbf0" stroke="#503049"/>
-      <path d="M${pointer - 4} 17h8l-6 3z" fill="#fffbf0"/>
-      <text x="${bubbleWidth / 2}" y="13" font-size="11.5" font-weight="600" text-anchor="middle" font-family="Thonburi,sans-serif" fill="#372538">${text}</text>`,
+      `<rect width="${bubbleWidth}" height="16" rx="6" fill="#fffbf0" stroke="#503049"/>
+      <path d="M${pointer - 4} 15h8l-6 3z" fill="#fffbf0"/>
+      <text x="${bubbleWidth / 2}" y="12" font-size="11.5" font-weight="600" text-anchor="middle" font-family="Thonburi,sans-serif" fill="#372538">${text}</text>`,
     )
     encounter = place(target, GROUND, footShadow + `<g class="yok-arrive"><g class="yok-boss">${human}</g></g>`)
     encounter = `<g class="healCast">${encounter}</g>`

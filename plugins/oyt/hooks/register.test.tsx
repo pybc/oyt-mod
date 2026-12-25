@@ -815,6 +815,36 @@ test('transparent mode puts the team at the prompt edge with two scrolling layer
   }
 })
 
+test('larger teammates stay anchored below boss dialogue in both compact themes', () => {
+  for (const theme of ['yok', 'christmas'] as const) {
+    for (const opaqueSky of [false, true]) {
+      const { height, source } = battleFrame({
+        theme,
+        opaqueSky,
+        battle: { ...freshBattle(19), main: 'act', startedAt: 0 },
+        width: 732,
+        at: 2500,
+        more: 0,
+        isFighting: true,
+        isResting: false,
+        fighters: [
+          { key: 'yok', pose: 'run' },
+          { key: 'cookie', pose: 'run' },
+        ],
+      })
+      expect(height).toBe(opaqueSky ? 54 : 50)
+      const lead = Number(source.match(/scale\(([\d.]+)\)"><g class="yok-guard"/)?.[1])
+      const dog = Number(source.match(/scale\(([\d.]+)\)"><g class="yok-jump"/)?.[1])
+      expect(lead > 1 && dog >= 1.15).toBe(true)
+      const bubble = source.match(
+        /translate\([^,]+,([\d.]+)\) scale\(1\)"><rect width="\d+" height="(\d+)" rx="6" fill="#fffbf0"/,
+      )
+      // Allow for the 58-unit Santa hat plus three units of running and bracing motion.
+      expect(Number(bubble?.[1]) + Number(bubble?.[2]) + 61 * lead * 0.5 <= 50).toBe(true)
+    }
+  }
+})
+
 test('scaled minions keep pace with the scrolling ground', () => {
   const battle = { ...freshBattle(), main: 'act' as const, startedAt: 0 }
   const { source } = battleStrip(732, battle, [], 5000)
@@ -1000,7 +1030,7 @@ test('Yok solo boss dialogue can extend past the boss on a narrow strip', () => 
     isResting: false,
     fighters: [{ key: 'yok', pose: 'run' }],
   })
-  const width = Number(scene.match(/<rect width="(\d+)" height="18" rx="6" fill="#fffbf0"/)?.[1])
+  const width = Number(scene.match(/<rect width="(\d+)" height="\d+" rx="6" fill="#fffbf0"/)?.[1])
   expect(width >= 182 && width <= 227).toBe(true)
 })
 
