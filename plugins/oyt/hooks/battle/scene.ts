@@ -8,7 +8,6 @@ import type { Battle, Theme } from '../../types'
 import { skyAt, hourOf, scrollClock } from './sky.ts'
 // The team attacks the wave throughout a turn. Stage progress is separate.
 // Tools advance ordinary encounters. Only batch success clears a boss.
-export const BATTLE_H = 68
 export const LEAVE_MS = 3600
 export const CHEER_MS = 3000
 
@@ -36,8 +35,9 @@ const CSS = `
 .leave{animation:leave ${LEAVE_MS}ms ease-in var(--t,0ms) both}@keyframes leave{0%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-26px)}}
 @media (prefers-reduced-motion: reduce){.scene *,defs *{animation:none!important}.leave{opacity:0}}`
 type Stats = { tokens: number; elapsed: string; start: string }
-// A shared top row for the stage and stats, plus a dialogue row above Yok bosses.
-export const BATTLE_HEIGHT = BATTLE_H + 24
+// Wide strips share one header. On small docks only the boss needs a second row.
+const FIELD_HEIGHT = 50
+const FLOOR = 4
 const taskHud = ({ tokens, elapsed, start }: Stats, width: number) => {
   const count =
     tokens >= 1e6
@@ -77,7 +77,7 @@ export type Scene = {
   width: number
   at: number
 }
-export const battleSvg = ({
+export const battleFrame = ({
   battle,
   theme = 'yok',
   fighters,
@@ -87,10 +87,10 @@ export const battleSvg = ({
   width,
   at,
   victoryAt,
-  opaqueSky,
+  opaqueSky = true,
   freezeScenery,
   stats,
-}: Scene): string => {
+}: Scene) => {
   const finish = victoryAt !== undefined && battle.bossKillAt === victoryAt && isResting
   const age = victoryAt === undefined ? Infinity : since(at, victoryAt)
   const closing = finish && age < FINISH_MS
@@ -103,9 +103,13 @@ export const battleSvg = ({
   const mode = isResting ? 'rest' : isFighting ? 'fight' : 'walk'
   const hour = hourOf(at)
   const stackLabels = !!stats && width < 370
-  const height = BATTLE_HEIGHT
-  const inset = height - BATTLE_H
-  const sky = skyAt(hour, BATTLE_H, GROUND, opaqueSky, freezeScenery, inset, theme)
+  const boss = isBossAt(kills)
+  const dialogueRow = boss && !isResting && width < 620 ? 20 : 0
+  const baseline = FIELD_HEIGHT + dialogueRow
+  const floor = opaqueSky ? FLOOR : 0
+  const height = baseline + floor
+  const inset = baseline - GROUND
+  const sky = skyAt(hour, GROUND + floor, GROUND, freezeScenery, inset, theme, opaqueSky)
   const elapsed = Math.max(0, at - (battle.startedAt ?? battle.mainAt))
   const life = lifePhase(elapsed - (finish ? age : 0), Math.max(0, elapsed - sinceStart) + LAND_MS)
   const hud = (stage: string) => `${stats ? taskHud(stats, width) : ''}
@@ -123,16 +127,21 @@ export const battleSvg = ({
     sinceStart,
     more,
     resting: isResting,
-    boss: isBossAt(kills),
+    boss,
     won,
     closing,
     cheerAge,
-    inset,
+    baseline,
+    dialogueRow,
+    opaqueSky,
   })
   const travel = field.boss || finish ? Math.max(0, elapsed - sinceStart) : elapsed
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${height}" data-hour="${hour.toFixed(3)}">
+  const scenery = `<g transform="translate(0,${inset})">${sky.back}${sky.ground}${field.scenery}</g>`
+  const clock = `${scrollClock(at, travel)};--stars:-${at % 3200}ms;`
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${height}" data-hour="${hour.toFixed(3)}">
 <style>${CSS}${sky.css}${field.css}</style>
-<defs>${sky.defs}${field.defs}<clipPath id="card"><rect width="100%" height="${height}" rx="10"/></clipPath></defs>
-<g data-theme="${theme}" class="scene ${mode} yok-office"${field.boss ? ' data-boss="true"' : ''} clip-path="url(#card)" style="${scrollClock(at, travel)};--stars:-${at % 3200}ms;${field.timing}">
-<g transform="translate(0,${inset})">${sky.back}${sky.ground}${field.body}</g>${hud(field.stage)}</g></svg>`
+<defs>${sky.defs}${field.defs}<clipPath id="card"><rect width="100%" height="${height}" rx="${opaqueSky ? 7 : 0}"/></clipPath></defs>
+<g data-theme="${theme}" data-sky="${opaqueSky ? 'solid' : 'clear'}" class="scene ${mode} yok-office"${field.boss ? ' data-boss="true"' : ''} clip-path="url(#card)" style="${clock}${field.timing}">
+${scenery}${field.body}${hud(field.stage)}</g></svg>`
+  return { source, height }
 }

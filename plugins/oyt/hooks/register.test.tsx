@@ -8,9 +8,10 @@ import { lifeAt, lifePhase } from './battle/boss-life.ts'
 import { hourOf, lightAt } from './battle/sky.ts'
 import { isBossAt, stageAt } from './battle/stages.ts'
 import { minionHits } from './battle/wave.ts'
-import { battleSvg, freshBattle, struck, rewardBoss } from './battle/scene.ts'
+import { battleFrame, type Scene, freshBattle, struck, rewardBoss } from './battle/scene.ts'
 import { battleStrip } from './battle/party.ts'
 
+const battleSvg = (scene: Scene) => battleFrame(scene).source
 const PORTRAITS = portraits.yok
 const PANE = {
   plugin: 'oyt',
@@ -237,7 +238,7 @@ const fight = async ($: Engine) => {
   const strip = async () =>
     (await ui.findAll({ type: 'Svg' }))
       .map((r) => r.props as { source: string; alt: string })
-      .find((p) => p.source.includes('id="sky"'))
+      .find((p) => p.source.includes('data-sky='))
   return { ui, strip }
 }
 
@@ -502,6 +503,31 @@ test('unlisted pending work and offscreen failures also veto a win', async ($, o
   await ui.unmount()
 })
 
+test('transparent fighters sit below the progress row, nearest the input', async ($, on) => {
+  engine(on)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await ($.tool.call as (e: unknown) => Promise<unknown>)({
+    tool: 'mcp__oyt__progress',
+    title: 'Release',
+    total: 2,
+  })
+  const { ui } = await fight($)
+  const pane = await $.ui.mount(PANE)
+  const rows = async () =>
+    (await ui.findAll({ type: 'Svg' })).map((r) => r.props as { source: string; height: number })
+  expect((await rows())[0]?.source.includes('data-sky="solid"')).toBe(true)
+  await pane.press({ key: 'sky' })
+  const clear = await rows()
+  expect(clear.length).toBe(2)
+  expect(clear[1]?.source.includes('data-sky="clear"')).toBe(true)
+  expect(clear[1]?.height).toBe(50)
+  await pane.press({ key: 'sky' })
+  expect((await rows())[0]?.source.includes('data-sky="solid"')).toBe(true)
+  await pane.unmount()
+  await ui.unmount()
+})
+
 test('panel changes sky and scroll independently without hiding fighters and remembers both', async ($, on) => {
   engine(on)
   const saved = new Map<string, unknown>()
@@ -761,10 +787,30 @@ test('both themes keep the prompt strip compact across waves, bosses and idle ti
         for (const main of ['rest', 'act'] as const) {
           const battle = { ...freshBattle(kills), main, startedAt: 0 }
           const strip = battleStrip(width, battle, [], 5000, null, { theme })
-          expect(strip.height).toBe(92)
+          expect(strip.height).toBe(width < 620 && kills === 19 && main === 'act' ? 74 : 54)
           expect(strip.source.match(/^<svg [^>]*height="(\d+)"/)?.[1]).toBe(String(strip.height))
         }
       }
+    }
+  }
+})
+
+test('transparent mode puts the team at the prompt edge with two scrolling layers and no floor', () => {
+  for (const theme of ['yok', 'christmas'] as const) {
+    for (const kills of [0, 19]) {
+      const battle = { ...freshBattle(kills), main: 'act' as const, startedAt: 0 }
+      const { height, source } = battleStrip(732, battle, [], 5000, null, { theme, opaqueSky: false })
+      expect(height).toBe(50)
+      expect(source.includes('data-sky="clear"')).toBe(true)
+      expect(/id="(sky|village|office|soil|snow)"|snowfall/.test(source)).toBe(false)
+      for (const layer of ['far', 'near']) {
+        expect(source.includes(`animation:pass-${layer}`)).toBe(true)
+        expect(source.includes(`fill="url(#${layer})"`)).toBe(true)
+      }
+      expect(source.includes(theme === 'christmas' ? 'data-lane="winter"' : 'data-lane="park"')).toBe(true)
+      expect(source.includes('data-yok="yok"')).toBe(true)
+      const transform = source.match(/<g class="cast" transform="translate\(0,(-?[\d.]+)\) scale\(([\d.]+)\)"/)
+      expect(Number(transform?.[1]) + 62 * Number(transform?.[2])).toBe(height)
     }
   }
 })
@@ -790,7 +836,7 @@ test('boss HP starts below the stats even when space is tight', () => {
     stats: { tokens: 1042100, elapsed: '1:12:59', start: '10:35' },
   })
   expect(svg.includes('class="bossHP"')).toBe(true)
-  expect(Number(svg.match(/<svg [^>]*height="(\d+)"/)?.[1]) - 68 >= 21).toBe(true)
+  expect(svg.includes(',21) scale(1)"><rect')).toBe(true)
   expect(svg.includes('>10:35</text>')).toBe(true)
   expect(/<svg x="100%"[^>]*><g transform="translate\(-\d+ 3\)" data-tokens="1042100"/.test(svg)).toBe(true)
   expect(svg.includes('<text class="hud" x="10"')).toBe(true)
@@ -1056,14 +1102,14 @@ test('Holiday outfits render in all five poses, including the panel and full par
       isResting: false,
       more: 0,
       freezeScenery,
-      opaqueSky: false,
+      opaqueSky: true,
       fighters: keys.map((key) => ({ key, pose: 'run' })),
     })
   for (const k of [0, 19, 39, 59, 79]) {
     const svg = draw(k)
     assertSpriteGroups(svg)
     expect(svg.length < 131072).toBe(true)
-    expect(svg.includes('id="village"') && svg.includes('data-sky="clear"')).toBe(true)
+    expect(svg.includes('id="village"') && svg.includes('data-sky="solid"')).toBe(true)
     expect(svg.includes('class="bossHP"')).toBe(k > 0)
     expect(svg.includes('class="swarm"')).toBe(k === 0)
     expect(svg.includes('@keyframes snowfall')).toBe(true)

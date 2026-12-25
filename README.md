@@ -2,7 +2,7 @@
 
 Yok leads a team of nine pixel dogs in **Claude Code**. The battle runs above the prompt in the Code tab of Claude Desktop. Cookie joins first when you start a subagent.
 
-![Yok at the office and in the Christmas village](docs/preview.gif)
+![Yok at the office, in the Christmas village, and above a sample input](docs/preview.gif)
 
 ## ติดตั้ง
 
@@ -15,6 +15,8 @@ Yok leads a team of nine pixel dogs in **Claude Code**. The battle runs above th
 ```
 
 พิมพ์ `/oyt open` เพื่อเปิดแผง หรือ `/oyt christmas` เพื่อไปหมู่บ้านหิมะ
+
+เปิด **Transparent sky** ในแผง `/oyt open` ให้ทีมวิ่งชิดขอบช่องพิมพ์ มีวิวเมืองหรือภูเขาและของริมทางเลื่อนผ่าน เปิดหรือปิดการเลื่อนฉากแยกได้
 
 **จากไฟล์ ZIP** แตกไฟล์ เปิดโฟลเดอร์ที่มี README นี้ใน Terminal แล้วรัน
 

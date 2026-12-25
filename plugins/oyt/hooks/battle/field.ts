@@ -18,7 +18,7 @@ export type Fighter = {
 
 // Keep feet on the ground and leave the HUD and Thai dialogue at native size.
 export const GROUND = 62
-const ACTOR_SCALE = 0.75
+const ACTOR_SCALE = 0.5
 
 const office = `<pattern id="office" width="180" height="110" patternUnits="userSpaceOnUse" y="-48">
 <path fill="#753f58" d="M6 0h5v108H6zM96 0h5v106h-5z"/>
@@ -60,7 +60,6 @@ const fieldCss = `
 @keyframes yok-pulse{50%{transform:translateY(-2px);opacity:.55}}
 .yok-guard{animation:yok-brace 1200ms ease-in-out var(--strike) infinite}
 @keyframes yok-brace{15%{transform:translate(-3px,2px)}23%,56%{transform:translate(5px,-1px)}}
-.yok-office[data-boss] :is(.soil-run,.verge-run,.near-run,.far-run){animation-play-state:paused}
 .yok-office[data-boss] :is(.yok-strideA,.yok-strideB){animation:none}
 .yok-boss{animation:yok-recoil 1200ms ease-in-out var(--strike) infinite;transform-origin:0 0}
 @keyframes yok-recoil{5%{transform:translate(-3px,-2px)}37%,50%,67%,80%{transform:none;filter:none}40%,70%{transform:translate(4px,-2px) rotate(7deg);filter:brightness(1.7)}}
@@ -117,7 +116,9 @@ type Stage = {
   won: boolean
   closing: boolean
   cheerAge: number
-  inset: number
+  baseline: number
+  dialogueRow: number
+  opaqueSky: boolean
 }
 
 export function renderField({
@@ -136,9 +137,12 @@ export function renderField({
   won,
   closing,
   cheerAge,
-  inset,
+  baseline,
+  dialogueRow,
+  opaqueSky,
 }: Stage) {
   const winter = theme === 'christmas'
+  const footShadow = opaqueSky ? shadow : ''
   const count = fighters.length - 1
   const worldWidth = width / ACTOR_SCALE
   const gap = Math.min(148, Math.max(48, Math.round(worldWidth * 0.21)))
@@ -167,7 +171,7 @@ export function renderField({
   for (const [index, f] of fighters.entries()) {
     const leader = index === 0,
       x = leader ? leaderX : 28 + (index - 1) * spacing
-    const y = leader ? GROUND : GROUND - 2 + (index % 2) * 3
+    const y = leader || !opaqueSky ? GROUND : GROUND - 2 + (index % 2) * 3
     const speed = skill(f.key).period
     const phase = (elapsed + (f.offset ?? 0)) % speed
     const clock = `style="--strike:-${phase}ms;--swing:${speed}ms;--feet:-${(elapsed + index * 77) % 450}ms;--beat:-${(elapsed + index * 317) % 2400}ms;--settle:-${Math.min(1000, Math.max(0, f.left ?? cheerAge))}ms"`
@@ -181,9 +185,11 @@ export function renderField({
     const motion = active ? (arena && leader ? 'yok-guard' : 'yok-jump') : 'yok-still'
     const wrap = f.left !== undefined ? 'leave' : (f.joined ?? 999) < 600 ? 'join' : 'yok-present'
     const figureArt = `<g class="${motion}">${act}${leader ? place(-12, -17, think) : think}</g>`
-    const figure = place(x, y, shadow + place(0, 0, figureArt, leader ? 0.92 : 1))
+    const figure = place(x, y, footShadow + place(0, 0, figureArt, leader ? 0.92 : 1))
     const body =
-      closing && leader ? `<g class="finishLead" style="transform-origin:${x}px ${GROUND}px">${figure}</g>` : figure
+      closing && leader
+        ? `<g class="finishLead" style="transform-origin:${x}px ${GROUND}px">${figure}</g>`
+        : figure
     rows.push(
       `<g ${clock} data-pose="${f.pose}"><g class="${wrap}" style="--t:-${f.left ?? f.joined ?? 0}ms">${body}</g></g>`,
     )
@@ -215,15 +221,19 @@ export function renderField({
     const text = lines[(healing ? turn : turn * 2 + (life >= 3000 ? 1 : 0)) % lines.length]!
     const bubbleWidth = Math.min(width - 8, Math.ceil(text.length * 6.8) + 18)
     const anchor = target * ACTOR_SCALE
-    const bubbleX = Math.max(4 - offset, anchor + 32 - bubbleWidth)
+    // Reserve the stage and token labels at the ends of the shared header.
+    const left = dialogueRow ? 4 : 138
+    const right = dialogueRow ? width - 4 : width - 226
+    const bubbleX = Math.max(left - offset, Math.min(anchor + 24, right - offset) - bubbleWidth)
+    const pointer = Math.min(bubbleWidth - 10, Math.max(10, anchor - bubbleX))
     bubble = place(
       bubbleX,
-      21 - inset,
+      dialogueRow + 1,
       `<rect width="${bubbleWidth}" height="18" rx="6" fill="#fffbf0" stroke="#503049"/>
-      <path d="M${anchor - bubbleX - 4} 17h8l-6 3z" fill="#fffbf0"/>
+      <path d="M${pointer - 4} 17h8l-6 3z" fill="#fffbf0"/>
       <text x="${bubbleWidth / 2}" y="13" font-size="11.5" font-weight="600" text-anchor="middle" font-family="Thonburi,sans-serif" fill="#372538">${text}</text>`,
     )
-    encounter = place(target, GROUND, shadow + `<g class="yok-arrive"><g class="yok-boss">${human}</g></g>`)
+    encounter = place(target, GROUND, footShadow + `<g class="yok-arrive"><g class="yok-boss">${human}</g></g>`)
     encounter = `<g class="healCast">${encounter}</g>`
     fx = place(
       target - 14,
@@ -233,26 +243,23 @@ export function renderField({
     fx += healFx(target) + lifeBar(target)
   }
   if (won && !closing) fx = victory(target, cheerAge)
-  const trail = more ? `<text class="hud" x="6" y="26" font-size="10">+${more}</text>` : ''
-  const actors = place(
-    0,
-    GROUND * (1 - ACTOR_SCALE),
-    encounter + shots.join('') + rows.reverse().join('') + fx,
-    ACTOR_SCALE,
-  )
+  const trail = more ? `<text class="hud" x="-6" y="${baseline - 21}" font-size="10">+${more}</text>` : ''
+  const actors = `<g class="cast" transform="translate(0,${baseline - GROUND * ACTOR_SCALE}) scale(${ACTOR_SCALE})">${encounter}${shots.join('')}${rows.reverse().join('')}${fx}</g>`
   const camera = `translateX(clamp(0px, calc(45% - ${span * 0.5}px), calc(100% - ${span}px)))`
   return {
     stage,
     boss: arena,
-    defs: (winter ? village : office) + (waveArt?.defs ?? ''),
+    defs: (opaqueSky ? (winter ? village : office) : '') + (waveArt?.defs ?? ''),
     css:
-      (winter && !frozen ? snowCss : '') +
+      (opaqueSky && winter && !frozen ? snowCss : '') +
       actorCss +
       fieldCss +
       (waveArt?.css ?? '') +
       (closing ? finalCss : arena ? lifeCss : ''),
     timing: `--snow:-${elapsed % 8000}ms;--core:${target}px;--life:${-life}ms;--finish:${closing ? -age : 0}ms;--lunge:${gap - 34}px;--entry:-${Math.min(800, sinceStart)}ms;--post:-${elapsed % 1800}ms;--strike:-${elapsed % SWING_MS}ms`,
-    body: `<g class="near-run" opacity=".65"><rect y="${-inset}" height="${inset + GROUND}" width="100%" style="width:calc(100% + 180px)" fill="url(#${winter ? 'village' : 'office'})"/></g>${winter ? flakes : ''}
-    <g style="transform:${camera}" transform="translate(${offset},0)" shape-rendering="crispEdges">${actors}${trail}${bubble}</g>`,
+    scenery: opaqueSky
+      ? `<g class="near-run" opacity=".50"><rect y="${GROUND - baseline}" height="${baseline}" width="100%" style="width:calc(100% + 180px)" fill="url(#${winter ? 'village' : 'office'})"/></g>${winter ? flakes : ''}`
+      : '',
+    body: `<g style="transform:${camera}" transform="translate(${offset},0)" shape-rendering="crispEdges">${actors}${trail}${bubble}</g>`,
   }
 }

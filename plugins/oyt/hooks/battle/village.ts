@@ -12,6 +12,17 @@ const house = `<path fill="#57314a" d="M2 16h36v24H2zM27 2h6v17h-6z"/>
 <path fill="#5d3446" d="M16 25h8v15h-8zM5 24h10v10H5zM25 24h10v10H25z"/>
 <path fill="#ffc05a" d="M6 25h3v4H6zM10 25h4v4h-4zM6 30h3v3H6zM10 30h4v3h-4zM26 25h3v4h-3zM30 25h4v4h-4zM26 30h3v3h-3zM30 30h4v3h-4zM18 28h4v4h-4z"/>
 <path fill="#fff6ba" d="M18 13h4v4h-4zM9 20h2v2H9zM19 20h2v2h-2zM29 20h2v2h-2z"/>`
+// Open space between the silhouettes lets the prompt edge serve as the path.
+export const winterLane = `<g data-lane="winter" shape-rendering="crispEdges">
+<g transform="translate(16 8) scale(.5)">${pine}</g>
+<g transform="translate(30 15.04) scale(.34)">${pine}</g>
+<g transform="translate(86 10) scale(.5)">${house}</g>
+<g transform="translate(109 11.52) scale(.42)">${pine}</g>
+<path fill="#be3657" d="M150 23h10v7h-10zM147 22h14v2h-14z"/>
+<path fill="#ffda82" d="M154 22h2v8h-2zM151 20h3v2h-3zM156 20h3v2h-3z"/>
+<path fill="#a5d7f2" d="M56 28h8v2h-8zM58 27h4v1h-4zM115 28h9v2h-9zM118 27h4v1h-4z"/>
+</g>`
+
 const bulbs = ['#f35860', '#85ffe1', '#ffde63', '#fff4df', '#ff97b7']
 const lights = Array.from({ length: 18 }, (_, i) => {
   const y = Math.round(8 + 9 * Math.abs(Math.sin((Math.PI * i) / 9)))

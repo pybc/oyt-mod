@@ -2,7 +2,7 @@ import { type AgentRun, type Battle, type Flow, type Panel } from '../../types'
 import { DOG_KEYS, type JobPose } from '../art/actors.ts'
 import { FINISH_MS } from './boss-life.ts'
 import { type Fighter } from './field.ts'
-import { BATTLE_HEIGHT, CHEER_MS, LEAVE_MS, battleSvg } from './scene.ts'
+import { CHEER_MS, LEAVE_MS, battleFrame } from './scene.ts'
 import { stageAt } from './stages.ts'
 import { plannedOf } from '../core/flow.ts'
 import { fmtTime } from '../core/usage.ts'
@@ -80,8 +80,7 @@ export const battleStrip = (
     }),
   ]
   return {
-    height: BATTLE_HEIGHT,
-    source: battleSvg({
+    ...battleFrame({
       stats,
       theme: options.theme,
       opaqueSky: options.opaqueSky,

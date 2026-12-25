@@ -1029,6 +1029,9 @@ export const register: Register = (on, options) => {
         </Box>
       )
       const strip = hasBattle ? battleStrip(columns * 8 - 40, await read($, battle), list, at, f, p) : null
+      const battleRow =
+        strip && line(<Svg source={strip.source} alt={strip.alt} width={FULL_W} height={strip.height} />, [])
+      const onEdge = p.opaqueSky === false
       const active = list.filter((a) => a.status === 'running')
       const leaderPose: JobPose = active.length
         ? active.some((a) => a.activity === 'act')
@@ -1041,7 +1044,7 @@ export const register: Register = (on, options) => {
           : 'wait'
       return (
         <Box flexDirection="column" gap="xs">
-          {strip && line(<Svg source={strip.source} alt={strip.alt} width={FULL_W} height={strip.height} />, [])}
+          {!onEdge && battleRow}
           {f &&
             line(
               // The width is for cutting the title alone: the drawing takes what the two buttons leave.
@@ -1054,6 +1057,7 @@ export const register: Register = (on, options) => {
               [crewButton(list.length + plannedOf(f, list).length), dismiss],
             )}
           {below}
+          {onEdge && battleRow}
         </Box>
       )
     }
