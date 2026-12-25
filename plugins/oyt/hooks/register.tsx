@@ -51,6 +51,14 @@ const battle = atom({ plugin: 'oyt', key: 'battle' } as const, freshBattle())
 
 const TOOL = 'mcp__oyt__progress'
 const PANE = 'oyt'
+
+// The scene and /oyt open always bring the pane forward, even on repeated clicks.
+async function openPane($: EngineInterface): Promise<void> {
+  const at = await $.clock.now()
+  await update($, now, () => at)
+  await $.ui.open({ id: PANE, title: tr().pane })
+}
+
 // Opens the agents pane, or closes it when it is up; true when it ends up open.
 async function togglePane($: EngineInterface): Promise<boolean> {
   const isOpen = (await $.ui.panes()).some((p) => p.id === PANE)
@@ -58,31 +66,32 @@ async function togglePane($: EngineInterface): Promise<boolean> {
     await $.ui.close({ id: PANE })
     return false
   }
-  const at = await $.clock.now()
-  await update($, now, () => at)
-  await $.ui.open({ id: PANE, title: tr().pane })
+  await openPane($)
   return true
 }
 
-// The strip is up in every session until the person puts it away, and that choice outlives the session.
-async function showBattle($: EngineInterface, isShown: boolean): Promise<void> {
-  await update($, panel, (prev): Panel => ({ ...prev, isBattleHidden: !isShown }))
-  try {
-    await $.store.set('battleHidden', !isShown)
-  } catch {
-    // The choice still holds for this session.
-  }
+// Serialize changes from the scene, the panel and /oyt battle so a slow write
+// cannot hide the strip again after it has been restored.
+let pendingScenery = Promise.resolve()
+function changeScenery(change: () => Promise<void>) {
+  const next = pendingScenery.then(change)
+  pendingScenery = next.catch(() => undefined)
+  return next
 }
 
-// Apply presses in order so a slow store write cannot undo a newer tap.
-let pendingScenery = Promise.resolve()
+function showBattle($: EngineInterface, isShown: boolean) {
+  return changeScenery(async () => {
+    await update($, panel, (prev): Panel => ({ ...prev, isBattleHidden: !isShown }))
+    await $.store.set('battleHidden', !isShown).catch(() => undefined)
+    if (!isShown) $.ui.toast(tr().battleOff)
+  })
+}
+
 function toggleScenery($: EngineInterface, key: SceneryOption) {
-  const next = pendingScenery.then(async () => {
+  return changeScenery(async () => {
     const state = await update($, panel, (prev): Panel => ({ ...prev, [key]: !prev[key] }))
     if (state) await $.store.set(key, !!state[key]).catch(() => undefined)
   })
-  pendingScenery = next.catch(() => undefined)
-  return next
 }
 
 // The preference is independent of the current job and score.
@@ -449,9 +458,7 @@ export const register: Register = (on, options) => {
     }
     // `/oyt open` opens the panel, or brings it forward from behind another tab, without toggling it.
     if (choice === 'open') {
-      const at = await $.clock.now()
-      await update($, now, () => at)
-      await $.ui.open({ id: PANE, title: tr().pane })
+      await openPane($)
       return { text: tr().opened }
     }
     const isOpen = await togglePane($)
@@ -708,10 +715,7 @@ export const register: Register = (on, options) => {
           key="battle"
           label={p.isBattleHidden ? s.battleShow : s.battleHide}
           plain
-          onPress={async () => {
-            await showBattle($, !!p.isBattleHidden)
-            if (!p.isBattleHidden) $.ui.toast(s.battleOff)
-          }}
+          onPress={() => showBattle($, !!p.isBattleHidden)}
         />
       )
       const direction = isRtl() ? 'row-reverse' : 'row'
@@ -1028,9 +1032,21 @@ export const register: Register = (on, options) => {
           {buttons}
         </Box>
       )
-      const strip = hasBattle ? battleStrip(columns * 8 - 40, await read($, battle), list, at, f, p) : null
+      const stripWidth = Math.max(180, columns * 8 - 40 - ICON - 8)
+      const strip = hasBattle ? battleStrip(stripWidth, await read($, battle), list, at, f, p) : null
+      // Sibling controls keep the close target separate from the clickable scene.
       const battleRow =
-        strip && line(<Svg source={strip.source} alt={strip.alt} width={FULL_W} height={strip.height} />, [])
+        strip &&
+        line(
+          <Button key="battle-open" label={tr().openPanel} plain onPress={() => openPane($)}>
+            <Svg source={strip.source} alt={strip.alt} width={FULL_W} height={strip.height} />
+          </Button>,
+          [
+            <Button key="battle-hide" label={tr().battleHide} plain onPress={() => showBattle($, false)}>
+              <Svg source={iconSvg('close')} alt="" width={ICON} height={ICON} />
+            </Button>,
+          ],
+        )
       const onEdge = p.opaqueSky === false
       const active = list.filter((a) => a.status === 'running')
       const leaderPose: JobPose = active.length

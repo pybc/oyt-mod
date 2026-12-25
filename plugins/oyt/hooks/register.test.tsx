@@ -289,7 +289,44 @@ test('the battle can be put away and brought back, and a broken store costs no t
   await ui.unmount()
 })
 
-test('the battle stays up until it is hidden in the panel, and that choice reaches the next session', async ($, on) => {
+test('pressing the picture focuses Yok repeatedly and closing only hides the battle', async ($, on) => {
+  engine(on)
+  const opened: string[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.toast', () => ({ value: undefined }) as never)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await ($.tool.call as (e: unknown) => Promise<unknown>)({
+    tool: 'mcp__oyt__progress',
+    title: 'Release',
+    total: 2,
+  })
+  const { ui, strip } = await fight($)
+  const pane = await $.ui.mount(PANE)
+  opened.length = 0
+  await ui.press({ key: 'battle-open' })
+  await pane.press({ key: 'sky' })
+  await pane.press({ key: 'theme' })
+  await ui.press({ key: 'battle-open' })
+  expect(opened.join(',')).toBe('oyt,oyt')
+  expect((await strip())?.source.includes('data-sky="clear"')).toBe(true)
+  await ui.press({ key: 'battle-hide' })
+  expect(await strip()).toBeUndefined()
+  expect(await ui.find({ key: 'battle-open' })).toBeUndefined()
+  expect(await ui.find({ key: 'battle-hide' })).toBeUndefined()
+  expect(await ui.find({ key: 'agents-dismiss' })).toBeDefined()
+  expect(opened.length).toBe(2)
+  await $.command.run({ command: 'oyt', args: 'battle' } as never)
+  expect((await strip())?.source.includes('data-theme="christmas"')).toBe(true)
+  await ui.press({ key: 'agents-dismiss' })
+  expect(await strip()).toBeDefined()
+  await pane.unmount()
+  await ui.unmount()
+})
+
+test('the battle stays hidden across sessions until restored from the panel or command', async ($, on) => {
   engine(on)
   const saved = new Map<string, unknown>()
   on('ui.toast', () => ({ value: undefined }) as never)
@@ -302,7 +339,9 @@ test('the battle stays up until it is hidden in the panel, and that choice reach
   await session()
   const { ui, strip } = await fight($)
   const pane = await $.ui.mount(PANE)
-  expect(await ui.find({ key: 'battle-hide' })).toBeUndefined()
+  await ui.press({ key: 'battle-hide' })
+  await session()
+  expect(await strip()).toBeUndefined()
   // The command only ever shows it, however often it is typed.
   for (let i = 0; i < 2; i++) {
     await $.command.run({ command: 'oyt', args: 'battle' } as never)
@@ -515,7 +554,9 @@ test('transparent fighters sit below the progress row, nearest the input', async
   const { ui } = await fight($)
   const pane = await $.ui.mount(PANE)
   const rows = async () =>
-    (await ui.findAll({ type: 'Svg' })).map((r) => r.props as { source: string; height: number })
+    (await ui.findAll({ type: 'Svg' }))
+      .map((r) => r.props as { source: string; height: number; alt: string })
+      .filter((r) => r.alt)
   expect((await rows())[0]?.source.includes('data-sky="solid"')).toBe(true)
   await pane.press({ key: 'sky' })
   const clear = await rows()

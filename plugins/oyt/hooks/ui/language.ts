@@ -7,6 +7,7 @@ type Lang = 'th' | 'en' | 'ru' | 'he'
 const STRINGS = {
   en: {
     pane: 'Yok',
+    openPanel: 'Open Yok panel',
     cost: 'Cost',
     tokens: 'Tokens',
     time: 'Time',
@@ -56,6 +57,7 @@ const STRINGS = {
   },
   th: {
     pane: 'Yok',
+    openPanel: 'เปิดแผง Yok',
     cost: 'ค่าใช้จ่าย',
     tokens: 'โทเคน',
     time: 'เวลา',
@@ -105,6 +107,7 @@ const STRINGS = {
   },
   ru: {
     pane: 'Yok',
+    openPanel: 'Открыть панель Yok',
     cost: 'Стоимость',
     tokens: 'Токены',
     time: 'Время',
@@ -154,6 +157,7 @@ const STRINGS = {
   },
   he: {
     pane: 'Yok',
+    openPanel: 'פתיחת חלונית Yok',
     cost: 'עלות',
     tokens: 'טוקנים',
     time: 'זמן',

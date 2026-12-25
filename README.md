@@ -14,7 +14,7 @@ Yok leads a team of nine pixel dogs in **Claude Code**. The battle runs above th
 /plugin install oyt --marketplace pybc/oyt-mod
 ```
 
-พิมพ์ `/oyt open` เพื่อเปิดแผง หรือ `/oyt christmas` เพื่อไปหมู่บ้านหิมะ
+คลิกที่ฉากหรือพิมพ์ `/oyt open` เพื่อเปิดแผง Yok กด **×** ข้างฉากเพื่อซ่อนโดยไม่หยุดงาน พิมพ์ `/oyt battle` เพื่อแสดงอีกครั้ง หรือ `/oyt christmas` เพื่อไปหมู่บ้านหิมะ
 
 เปิด **Transparent sky** ในแผง `/oyt open` ให้ทีมวิ่งชิดขอบช่องพิมพ์ มีวิวเมืองหรือภูเขาและของริมทางเลื่อนผ่าน เปิดหรือปิดการเลื่อนฉากแยกได้
 
