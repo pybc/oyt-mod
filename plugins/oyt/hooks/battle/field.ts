@@ -16,6 +16,10 @@ export type Fighter = {
   left?: number
 }
 
+// Keep feet on the ground and leave the HUD and Thai dialogue at native size.
+export const GROUND = 62
+const ACTOR_SCALE = 0.75
+
 const office = `<pattern id="office" width="180" height="110" patternUnits="userSpaceOnUse" y="-48">
 <path fill="#753f58" d="M6 0h5v108H6zM96 0h5v106h-5z"/>
 <path fill="#df947a" d="M7 0h3v99H7zM97 0h3v99h-3z"/>
@@ -136,11 +140,12 @@ export function renderField({
 }: Stage) {
   const winter = theme === 'christmas'
   const count = fighters.length - 1
-  const gap = Math.min(148, Math.max(48, Math.round(width * 0.21)))
-  const spacing = Math.max(29, Math.min(44, Math.floor((width - gap - 102) / Math.max(1, count))))
+  const worldWidth = width / ACTOR_SCALE
+  const gap = Math.min(148, Math.max(48, Math.round(worldWidth * 0.21)))
+  const spacing = Math.max(29, Math.min(44, Math.floor((worldWidth - gap - 102) / Math.max(1, count))))
   const leaderX = 28 + count * spacing,
     target = leaderX + gap,
-    span = target + 68
+    span = (target + 68) * ACTOR_SCALE
   const offset = Math.max(0, Math.round(width * 0.45 - span * 0.5))
   const arena = boss && (!resting || closing)
   const bossIndex = Math.floor(kills / BOSS_EVERY) % clients.length
@@ -148,7 +153,13 @@ export function renderField({
   const seasonal = winter ? holidayBosses[bossIndex] : undefined
   const waveArt =
     !resting && !boss
-      ? wave(width - offset - target, target, gap, { age: elapsed, period: SWING_MS }, mobArt(winter))
+      ? wave(
+          (width - offset) / ACTOR_SCALE - target,
+          target,
+          gap,
+          { age: elapsed, period: SWING_MS, actorScale: ACTOR_SCALE },
+          mobArt(winter),
+        )
       : null
   const stage = arena ? client.name : `STAGE ${stageAt(kills)}`
   const rows: string[] = [],
@@ -156,7 +167,7 @@ export function renderField({
   for (const [index, f] of fighters.entries()) {
     const leader = index === 0,
       x = leader ? leaderX : 28 + (index - 1) * spacing
-    const y = leader ? 62 : 60 + (index % 2) * 3
+    const y = leader ? GROUND : GROUND - 2 + (index % 2) * 3
     const speed = skill(f.key).period
     const phase = (elapsed + (f.offset ?? 0)) % speed
     const clock = `style="--strike:-${phase}ms;--swing:${speed}ms;--feet:-${(elapsed + index * 77) % 450}ms;--beat:-${(elapsed + index * 317) % 2400}ms;--settle:-${Math.min(1000, Math.max(0, f.left ?? cheerAge))}ms"`
@@ -172,7 +183,7 @@ export function renderField({
     const figureArt = `<g class="${motion}">${act}${leader ? place(-12, -17, think) : think}</g>`
     const figure = place(x, y, shadow + place(0, 0, figureArt, leader ? 0.92 : 1))
     const body =
-      closing && leader ? `<g class="finishLead" style="transform-origin:${x}px 62px">${figure}</g>` : figure
+      closing && leader ? `<g class="finishLead" style="transform-origin:${x}px ${GROUND}px">${figure}</g>` : figure
     rows.push(
       `<g ${clock} data-pose="${f.pose}"><g class="${wrap}" style="--t:-${f.left ?? f.joined ?? 0}ms">${body}</g></g>`,
     )
@@ -184,10 +195,11 @@ export function renderField({
     `<g data-yok-boss="${client.name}">${client.art}${seasonal ? place(0, seasonal.y, seasonal.hat) : ''}</g>`,
     0.9,
   )
+  let bubble = ''
   let encounter = waveArt?.row ?? '',
     fx = waveArt?.sparks ?? ''
   if (closing) {
-    encounter = critical(target, leaderX + 17, place(target, 62, human), lifeAt(life), '#5bffce')
+    encounter = critical(target, leaderX + 17, place(target, GROUND, human), lifeAt(life), '#5bffce')
     fx = place(
       target - 22,
       38,
@@ -202,25 +214,32 @@ export function renderField({
     const lines = healing ? dialogue.heal : dialogue.lines
     const text = lines[(healing ? turn : turn * 2 + (life >= 3000 ? 1 : 0)) % lines.length]!
     const bubbleWidth = Math.min(width - 8, Math.ceil(text.length * 6.8) + 18)
-    const bubbleX = Math.max(4 - offset, target + 32 - bubbleWidth)
-    const bubble = place(
+    const anchor = target * ACTOR_SCALE
+    const bubbleX = Math.max(4 - offset, anchor + 32 - bubbleWidth)
+    bubble = place(
       bubbleX,
-      -23,
-      `<rect width="${bubbleWidth}" height="20" rx="6" fill="#fffbf0" stroke="#503049"/>
-      <path d="M${target - bubbleX - 4} 19h8l-6 5z" fill="#fffbf0"/>
-      <text x="${bubbleWidth / 2}" y="14" font-size="11.5" font-weight="600" text-anchor="middle" font-family="Thonburi,sans-serif" fill="#372538">${text}</text>`,
+      21 - inset,
+      `<rect width="${bubbleWidth}" height="18" rx="6" fill="#fffbf0" stroke="#503049"/>
+      <path d="M${anchor - bubbleX - 4} 17h8l-6 3z" fill="#fffbf0"/>
+      <text x="${bubbleWidth / 2}" y="13" font-size="11.5" font-weight="600" text-anchor="middle" font-family="Thonburi,sans-serif" fill="#372538">${text}</text>`,
     )
-    encounter = place(target, 62, shadow + `<g class="yok-arrive"><g class="yok-boss">${human}</g></g>`)
+    encounter = place(target, GROUND, shadow + `<g class="yok-arrive"><g class="yok-boss">${human}</g></g>`)
     encounter = `<g class="healCast">${encounter}</g>`
     fx = place(
       target - 14,
       38,
       `<g class="bossFire" style="--mail:${leaderX - target + 26}px"><g class="yok-ticket">${ticket}</g></g>`,
     )
-    fx += healFx(target) + lifeBar(target) + bubble
+    fx += healFx(target) + lifeBar(target)
   }
   if (won && !closing) fx = victory(target, cheerAge)
-  const trail = more ? `<text class="hud" x="8" y="10" font-size="10">+${more}</text>` : ''
+  const trail = more ? `<text class="hud" x="6" y="26" font-size="10">+${more}</text>` : ''
+  const actors = place(
+    0,
+    GROUND * (1 - ACTOR_SCALE),
+    encounter + shots.join('') + rows.reverse().join('') + fx,
+    ACTOR_SCALE,
+  )
   const camera = `translateX(clamp(0px, calc(45% - ${span * 0.5}px), calc(100% - ${span}px)))`
   return {
     stage,
@@ -233,7 +252,7 @@ export function renderField({
       (waveArt?.css ?? '') +
       (closing ? finalCss : arena ? lifeCss : ''),
     timing: `--snow:-${elapsed % 8000}ms;--core:${target}px;--life:${-life}ms;--finish:${closing ? -age : 0}ms;--lunge:${gap - 34}px;--entry:-${Math.min(800, sinceStart)}ms;--post:-${elapsed % 1800}ms;--strike:-${elapsed % SWING_MS}ms`,
-    body: `<g class="near-run" opacity=".83"><rect y="${-inset}" height="${inset + 62}" width="100%" style="width:calc(100% + 180px)" fill="url(#${winter ? 'village' : 'office'})"/></g>${winter ? flakes : ''}
-    <g style="transform:${camera}" transform="translate(${offset},0)" shape-rendering="crispEdges">${trail}${encounter}${shots.join('')}${rows.reverse().join('')}${fx}</g>`,
+    body: `<g class="near-run" opacity=".65"><rect y="${-inset}" height="${inset + GROUND}" width="100%" style="width:calc(100% + 180px)" fill="url(#${winter ? 'village' : 'office'})"/></g>${winter ? flakes : ''}
+    <g style="transform:${camera}" transform="translate(${offset},0)" shape-rendering="crispEdges">${actors}${trail}${bubble}</g>`,
   }
 }

@@ -9,6 +9,7 @@ import { hourOf, lightAt } from './battle/sky.ts'
 import { isBossAt, stageAt } from './battle/stages.ts'
 import { minionHits } from './battle/wave.ts'
 import { battleSvg, freshBattle, struck, rewardBoss } from './battle/scene.ts'
+import { battleStrip } from './battle/party.ts'
 
 const PORTRAITS = portraits.yok
 const PANE = {
@@ -753,6 +754,30 @@ test('worker totals survive a follow-up, progress row cleanup and duplicate star
   await ui.unmount()
 })
 
+test('both themes keep the prompt strip compact across waves, bosses and idle time', () => {
+  for (const theme of ['yok', 'christmas'] as const) {
+    for (const width of [235, 732]) {
+      for (const kills of [0, 19]) {
+        for (const main of ['rest', 'act'] as const) {
+          const battle = { ...freshBattle(kills), main, startedAt: 0 }
+          const strip = battleStrip(width, battle, [], 5000, null, { theme })
+          expect(strip.height).toBe(92)
+          expect(strip.source.match(/^<svg [^>]*height="(\d+)"/)?.[1]).toBe(String(strip.height))
+        }
+      }
+    }
+  }
+})
+
+test('scaled minions keep pace with the scrolling ground', () => {
+  const battle = { ...freshBattle(), main: 'act' as const, startedAt: 0 }
+  const { source } = battleStrip(732, battle, [], 5000)
+  const scale = Number(source.match(/scale\(([\d.]+)\)"><g class="swarm"/)?.[1])
+  const flight = Number(source.match(/@keyframes advance\{\s*0%\{transform:translateX\((\d+)px/)?.[1])
+  // Six ranks travel for 5.18 swings at 128 screen pixels per swing.
+  expect(Math.abs(flight * scale - 5.18 * 128) < 1).toBe(true)
+})
+
 test('boss HP starts below the stats even when space is tight', () => {
   const svg = battleSvg({
     battle: { ...freshBattle(19), main: 'act', startedAt: 0 },
@@ -929,7 +954,7 @@ test('Yok solo boss dialogue can extend past the boss on a narrow strip', () => 
     isResting: false,
     fighters: [{ key: 'yok', pose: 'run' }],
   })
-  const width = Number(scene.match(/<rect width="(\d+)" height="20" rx="6" fill="#fffbf0"/)?.[1])
+  const width = Number(scene.match(/<rect width="(\d+)" height="18" rx="6" fill="#fffbf0"/)?.[1])
   expect(width >= 182 && width <= 227).toBe(true)
 })
 

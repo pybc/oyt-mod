@@ -1,6 +1,6 @@
 {
   "name": "oyt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "An animated pixel team for Claude Code with Yok and Christmas themes, an agent panel and task statistics.",
   "license": "MIT",
   "types": "./types/index.d.ts",

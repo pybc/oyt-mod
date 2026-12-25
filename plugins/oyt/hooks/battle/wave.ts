@@ -1,6 +1,6 @@
 import { HIT_AT, FOLLOW_AT, SOIL_MS } from './timing.ts'
 
-type Source = { age: number; period: number }
+type Source = { age: number; period: number; actorScale: number }
 const HP = 2
 
 // The lead skill and follow-through hit the front minion directly.
@@ -11,7 +11,7 @@ export const wave = (
   room: number,
   contact: number,
   gap: number,
-  { age, period }: Source,
+  { age, period, actorScale }: Source,
   drawMob: (index: number) => { art: string; top: number; flies: boolean },
 ) => {
   const hits = minionHits([HIT_AT / 100, FOLLOW_AT / 100])
@@ -22,7 +22,8 @@ export const wave = (
   const types = gap < 56 || room < 165 ? [0, 2, 4] : [0, 1, 2, 5, 4, 6]
   const ranks = types.length
   const span = period * ranks
-  const flight = Math.ceil(((ranks - 1 + arrival) * period * 64) / SOIL_MS)
+  // The ground travels 64 screen pixels per tile, outside the scaled actor group.
+  const flight = Math.ceil(((ranks - 1 + arrival) * period * 64) / (SOIL_MS * actorScale))
   const pct = (t: number) => `${((100 * (ranks - 1 + t)) / ranks).toFixed(3)}%`
   const clock = (name: string, timing = 'linear') => `animation:${name} ${span}ms ${timing} var(--in) infinite`
   const css = `

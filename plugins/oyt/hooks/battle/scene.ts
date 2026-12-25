@@ -1,4 +1,4 @@
-import { renderField } from './field.ts'
+import { GROUND, renderField } from './field.ts'
 import type { Fighter } from './field.ts'
 export type { Fighter } from './field.ts'
 import { isBossAt } from './stages.ts'
@@ -9,7 +9,6 @@ import { skyAt, hourOf, scrollClock } from './sky.ts'
 // The team attacks the wave throughout a turn. Stage progress is separate.
 // Tools advance ordinary encounters. Only batch success clears a boss.
 export const BATTLE_H = 68
-const GROUND = 62
 export const LEAVE_MS = 3600
 export const CHEER_MS = 3000
 
@@ -38,7 +37,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.scene *,defs *{animation:none!important}.leave{opacity:0}}`
 type Stats = { tokens: number; elapsed: string; start: string }
 // A shared top row for the stage and stats, plus a dialogue row above Yok bosses.
-export const BATTLE_HEIGHT = BATTLE_H + 48
+export const BATTLE_HEIGHT = BATTLE_H + 24
 const taskHud = ({ tokens, elapsed, start }: Stats, width: number) => {
   const count =
     tokens >= 1e6
@@ -110,8 +109,8 @@ export const battleSvg = ({
   const elapsed = Math.max(0, at - (battle.startedAt ?? battle.mainAt))
   const life = lifePhase(elapsed - (finish ? age : 0), Math.max(0, elapsed - sinceStart) + LAND_MS)
   const hud = (stage: string) => `${stats ? taskHud(stats, width) : ''}
-<g font-family="${FONT}"${won ? ' visibility="hidden"' : ''}><text class="hud" x="10" y="${stackLabels ? 11 : 15}" font-size="10.5" font-weight="700">${stage}</text>
-<text class="faint" x="${stackLabels ? 10 : 20 + stage.length * 6.5}" y="${stackLabels ? 23 : 15}" font-size="10">${kills} KO</text></g>`
+<g font-family="${FONT}"${won ? ' visibility="hidden"' : ''}><text class="hud" x="10" y="${stackLabels ? 10 : 15}" font-size="10.5" font-weight="700">${stage}</text>
+<text class="faint" x="${stackLabels ? 10 : 20 + stage.length * 6.5}" y="${stackLabels ? 20 : 15}" font-size="10">${kills} KO</text></g>`
   const field = renderField({
     theme,
     frozen: freezeScenery,
